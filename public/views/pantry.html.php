@@ -10,34 +10,52 @@
 
         <section aria-labelledby="products-heading">
             <h2 id="products-heading">Products (most urgent first)</h2>
-            <div class="products-grid">
-                <?php foreach ($products as $product): ?>
-                    <?php
-                        $badgeClass = 'badge-ok';
-                        if ($product['daysLeft'] <= 1) {
-                            $badgeClass = 'badge-danger';
-                        } elseif ($product['daysLeft'] <= 4) {
-                            $badgeClass = 'badge-warning';
-                        }
-                    ?>
-                    <article class="product-card">
-                        <div class="product-card-header">
-                            <h3>
-                                <a href="/pantry/<?= (int) $product['id'] ?>">
-                                    <?= htmlspecialchars($product['name']) ?>
-                                </a>
-                            </h3>
-                            <span class="badge <?= $badgeClass ?>">
-                                <?= (int) $product['daysLeft'] ?> <?= $product['daysLeft'] === 1 ? 'day' : 'days' ?> left
-                            </span>
-                        </div>
-                        <p class="text-muted">
-                            <?= htmlspecialchars($product['category']) ?> &bull;
-                            <?= htmlspecialchars($product['location']) ?>
-                        </p>
-                    </article>
-                <?php endforeach; ?>
-            </div>
+            <?php if ($products === []): ?>
+                <article class="product-card">
+                    <p class="text-muted">Your pantry is empty. Add your first product to start tracking expiration dates.</p>
+                </article>
+            <?php else: ?>
+                <div class="products-grid">
+                    <?php foreach ($products as $product): ?>
+                        <?php
+                            $daysLeft = $product->getDaysLeft();
+                            $badgeClass = 'badge-ok';
+                            if ($daysLeft <= 1) {
+                                $badgeClass = 'badge-danger';
+                            } elseif ($daysLeft <= 4) {
+                                $badgeClass = 'badge-warning';
+                            }
+
+                            if ($daysLeft < 0) {
+                                $badgeLabel = 'Expired';
+                            } elseif ($daysLeft === 0) {
+                                $badgeLabel = 'Expires today';
+                            } elseif ($daysLeft === 1) {
+                                $badgeLabel = '1 day left';
+                            } else {
+                                $badgeLabel = $daysLeft . ' days left';
+                            }
+                        ?>
+                        <article class="product-card">
+                            <div class="product-card-header">
+                                <h3>
+                                    <a href="/pantry/<?= (int) $product->getId() ?>">
+                                        <?= htmlspecialchars($product->getName(), ENT_QUOTES, 'UTF-8') ?>
+                                    </a>
+                                </h3>
+                                <span class="badge <?= $badgeClass ?>">
+                                    <?= htmlspecialchars($badgeLabel, ENT_QUOTES, 'UTF-8') ?>
+                                </span>
+                            </div>
+                            <p class="text-muted">
+                                <?= htmlspecialchars($product->getCategory(), ENT_QUOTES, 'UTF-8') ?> &bull;
+                                <?= htmlspecialchars($product->getLocation(), ENT_QUOTES, 'UTF-8') ?> &bull;
+                                Qty: <?= (int) $product->getQuantity() ?>
+                            </p>
+                        </article>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
         </section>
     </main>
 <?php require __DIR__ . '/partials/footer.html.php'; ?>

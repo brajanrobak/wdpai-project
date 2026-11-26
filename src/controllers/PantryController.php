@@ -4,29 +4,37 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Database;
+use App\Model\Product;
+use App\Repository\ProductRepository;
+use DateTimeImmutable;
+
 final class PantryController extends AppController
 {
+    private ProductRepository $products;
+
+    public function __construct(?ProductRepository $productRepository = null)
+    {
+        $this->products = $productRepository ?? new ProductRepository((new Database())->connect());
+    }
+
     public function index(): void
     {
-        $products = $this->products();
-        usort(
-            $products,
-            static fn (array $a, array $b): int => $a['daysLeft'] <=> $b['daysLeft'],
-        );
+        $products = $this->products->findActive();
 
         $this->render('pantry', [
             'pageTitle' => 'FoodSaver - Pantry',
             'products' => $products,
             'expiringSoon' => count(array_filter(
                 $products,
-                static fn (array $p): bool => $p['daysLeft'] <= 2,
+                static fn (Product $p): bool => $p->getDaysLeft() <= 2,
             )),
         ]);
     }
 
     public function show(int $id): void
     {
-        $product = $this->products()[$id] ?? null;
+        $product = $this->products->find($id);
 
         if ($product === null) {
             http_response_code(404);
@@ -35,7 +43,7 @@ final class PantryController extends AppController
         }
 
         $this->render('product', [
-            'pageTitle' => 'FoodSaver - ' . $product['name'],
+            'pageTitle' => 'FoodSaver - ' . $product->getName(),
             'product' => $product,
         ]);
     }
@@ -66,7 +74,12 @@ final class PantryController extends AppController
             $errors[] = 'Product name is required (max 120 characters).';
         }
 
-        if ($expiration === '' || \DateTimeImmutable::createFromFormat('Y-m-d', $expiration) === false) {
+        $expirationDate = DateTimeImmutable::createFromFormat('!Y-m-d', $expiration);
+        if (
+            $expiration === ''
+            || $expirationDate === false
+            || $expirationDate->format('Y-m-d') !== $expiration
+        ) {
             $errors[] = 'Please provide a valid expiration date.';
         }
 
@@ -100,6 +113,65 @@ final class PantryController extends AppController
             return;
         }
 
+        $product = new Product(
+            null,
+            $name,
+            $category,
+            $location,
+            (int) $quantity,
+            $expirationDate,
+            'active',
+        );
+
+        $this->products->save($product);
+        $this->redirect('/pantry');
+    }
+
+    public function consume(int $id): void
+    {
+        if (!$this->isPost()) {
+            $this->redirect('/pantry/' . $id);
+        }
+
+        if ($this->products->find($id) === null) {
+            http_response_code(404);
+            (new DefaultController())->notFound();
+            return;
+        }
+
+        $this->products->updateStatus($id, 'consumed');
+        $this->redirect('/pantry');
+    }
+
+    public function discard(int $id): void
+    {
+        if (!$this->isPost()) {
+            $this->redirect('/pantry/' . $id);
+        }
+
+        if ($this->products->find($id) === null) {
+            http_response_code(404);
+            (new DefaultController())->notFound();
+            return;
+        }
+
+        $this->products->updateStatus($id, 'discarded');
+        $this->redirect('/pantry');
+    }
+
+    public function delete(int $id): void
+    {
+        if (!$this->isPost()) {
+            $this->redirect('/pantry/' . $id);
+        }
+
+        if ($this->products->find($id) === null) {
+            http_response_code(404);
+            (new DefaultController())->notFound();
+            return;
+        }
+
+        $this->products->delete($id);
         $this->redirect('/pantry');
     }
 
@@ -107,27 +179,7 @@ final class PantryController extends AppController
     {
         $this->render('history', [
             'pageTitle' => 'FoodSaver - History',
-            'history' => [
-                ['name' => 'Avocados', 'date' => '2026-10-29', 'status' => 'Consumed'],
-                ['name' => 'Almond milk', 'date' => '2026-10-27', 'status' => 'Consumed'],
-                ['name' => 'Baby spinach', 'date' => '2026-10-25', 'status' => 'Discarded'],
-                ['name' => 'Cheddar cheese', 'date' => '2026-10-21', 'status' => 'Consumed'],
-            ],
+            'history' => $this->products->findHistory(),
         ]);
-    }
-
-    /**
-     * Temporary in-memory data. It will be replaced by the database
-     * (repository) in later laboratories.
-     */
-    private function products(): array
-    {
-        return [
-            1 => ['id' => 1, 'name' => 'Strawberries', 'category' => 'Fruit', 'location' => 'Fridge', 'daysLeft' => 1, 'quantity' => 1, 'added' => '2026-10-28'],
-            2 => ['id' => 2, 'name' => 'Fresh milk', 'category' => 'Dairy', 'location' => 'Fridge', 'daysLeft' => 1, 'quantity' => 2, 'added' => '2026-10-27'],
-            3 => ['id' => 3, 'name' => 'Greek yogurt', 'category' => 'Dairy', 'location' => 'Fridge', 'daysLeft' => 2, 'quantity' => 1, 'added' => '2026-10-28'],
-            4 => ['id' => 4, 'name' => 'Sourdough bread', 'category' => 'Bakery', 'location' => 'Pantry', 'daysLeft' => 4, 'quantity' => 1, 'added' => '2026-10-29'],
-            5 => ['id' => 5, 'name' => 'Salmon fillets', 'category' => 'Meat', 'location' => 'Freezer', 'daysLeft' => 20, 'quantity' => 3, 'added' => '2026-10-20'],
-        ];
     }
 }
