@@ -56,13 +56,28 @@
             <div class="product-actions">
                 <?php if ($product->getStatus() === 'active'): ?>
                     <form action="/pantry/<?= (int) $product->getId() ?>/consume" method="post">
+                        <input
+                            type="hidden"
+                            name="csrfToken"
+                            value="<?= htmlspecialchars((string) ($csrfToken ?? ''), ENT_QUOTES, 'UTF-8') ?>"
+                        >
                         <button type="submit">Mark as consumed</button>
                     </form>
                     <form action="/pantry/<?= (int) $product->getId() ?>/discard" method="post">
+                        <input
+                            type="hidden"
+                            name="csrfToken"
+                            value="<?= htmlspecialchars((string) ($csrfToken ?? ''), ENT_QUOTES, 'UTF-8') ?>"
+                        >
                         <button type="submit" class="btn-secondary">Mark as discarded</button>
                     </form>
                 <?php endif; ?>
                 <form action="/pantry/<?= (int) $product->getId() ?>/delete" method="post">
+                    <input
+                        type="hidden"
+                        name="csrfToken"
+                        value="<?= htmlspecialchars((string) ($csrfToken ?? ''), ENT_QUOTES, 'UTF-8') ?>"
+                    >
                     <button type="submit" class="btn-danger">Remove item</button>
                 </form>
             </div>

@@ -9,6 +9,20 @@ use App\Routing;
 
 require_once dirname(__DIR__) . '/vendor/autoload.php';
 
+$isHttps = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+
+session_set_cookie_params([
+    'lifetime' => 0,
+    'path' => '/',
+    'secure' => $isHttps,
+    'httponly' => true,
+    'samesite' => 'Lax',
+]);
+
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
 $routing = new Routing();
 
 $routing->get('/', DefaultController::class, 'index');
@@ -22,6 +36,9 @@ $routing->post('/pantry/{id}/delete', PantryController::class, 'delete');
 $routing->get('/history', PantryController::class, 'history');
 $routing->get('/login', SecurityController::class, 'login');
 $routing->post('/login', SecurityController::class, 'login');
+$routing->get('/register', SecurityController::class, 'register');
+$routing->post('/register', SecurityController::class, 'register');
+$routing->post('/logout', SecurityController::class, 'logout');
 
 $routeFound = $routing->dispatch(
     $_SERVER['REQUEST_METHOD'],

@@ -20,6 +20,8 @@ final class PantryController extends AppController
 
     public function index(): void
     {
+        $this->requireLogin();
+
         $products = $this->products->findActive();
 
         $this->render('pantry', [
@@ -34,6 +36,8 @@ final class PantryController extends AppController
 
     public function show(int $id): void
     {
+        $this->requireLogin();
+
         $product = $this->products->find($id);
 
         if ($product === null) {
@@ -50,6 +54,8 @@ final class PantryController extends AppController
 
     public function create(): void
     {
+        $this->requireLogin();
+
         $categories = ['Fruit', 'Dairy', 'Vegetables', 'Meat', 'Bakery', 'Other'];
         $locations = ['Fridge', 'Freezer', 'Pantry'];
 
@@ -62,6 +68,7 @@ final class PantryController extends AppController
             return;
         }
 
+        $token = (string) ($_POST['csrfToken'] ?? '');
         $name = trim((string) ($_POST['name'] ?? ''));
         $expiration = trim((string) ($_POST['expiration'] ?? ''));
         $category = (string) ($_POST['category'] ?? '');
@@ -69,6 +76,11 @@ final class PantryController extends AppController
         $quantity = filter_var($_POST['quantity'] ?? null, FILTER_VALIDATE_INT);
 
         $errors = [];
+
+        if (!$this->isCsrfTokenValid($token)) {
+            http_response_code(403);
+            $errors[] = 'Form expired. Please refresh the page and try again.';
+        }
 
         if ($name === '' || mb_strlen($name) > 120) {
             $errors[] = 'Product name is required (max 120 characters).';
@@ -96,7 +108,9 @@ final class PantryController extends AppController
         }
 
         if ($errors !== []) {
-            http_response_code(422);
+            if (http_response_code() !== 403) {
+                http_response_code(422);
+            }
             $this->render('add-product', [
                 'pageTitle' => 'FoodSaver - Add product',
                 'categories' => $categories,
@@ -129,8 +143,15 @@ final class PantryController extends AppController
 
     public function consume(int $id): void
     {
+        $this->requireLogin();
+
         if (!$this->isPost()) {
             $this->redirect('/pantry/' . $id);
+        }
+
+        if (!$this->isCsrfTokenValid((string) ($_POST['csrfToken'] ?? ''))) {
+            http_response_code(403);
+            exit('Invalid CSRF token');
         }
 
         if ($this->products->find($id) === null) {
@@ -145,8 +166,15 @@ final class PantryController extends AppController
 
     public function discard(int $id): void
     {
+        $this->requireLogin();
+
         if (!$this->isPost()) {
             $this->redirect('/pantry/' . $id);
+        }
+
+        if (!$this->isCsrfTokenValid((string) ($_POST['csrfToken'] ?? ''))) {
+            http_response_code(403);
+            exit('Invalid CSRF token');
         }
 
         if ($this->products->find($id) === null) {
@@ -161,8 +189,15 @@ final class PantryController extends AppController
 
     public function delete(int $id): void
     {
+        $this->requireLogin();
+
         if (!$this->isPost()) {
             $this->redirect('/pantry/' . $id);
+        }
+
+        if (!$this->isCsrfTokenValid((string) ($_POST['csrfToken'] ?? ''))) {
+            http_response_code(403);
+            exit('Invalid CSRF token');
         }
 
         if ($this->products->find($id) === null) {
@@ -177,6 +212,8 @@ final class PantryController extends AppController
 
     public function history(): void
     {
+        $this->requireLogin();
+
         $this->render('history', [
             'pageTitle' => 'FoodSaver - History',
             'history' => $this->products->findHistory(),

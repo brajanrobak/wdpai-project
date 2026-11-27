@@ -14,6 +14,11 @@
             <?php endif; ?>
 
             <form action="/pantry/add" method="post" enctype="multipart/form-data" novalidate>
+                <input
+                    type="hidden"
+                    name="csrfToken"
+                    value="<?= htmlspecialchars((string) ($csrfToken ?? ''), ENT_QUOTES, 'UTF-8') ?>"
+                >
                 <p>
                     <label for="name">Product name</label><br>
                     <input

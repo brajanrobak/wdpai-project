@@ -22,6 +22,38 @@ abstract class AppController
         exit;
     }
 
+    protected function requireLogin(): void
+    {
+        if (empty($_SESSION['user_id'])) {
+            $this->redirect('/login');
+        }
+    }
+
+    protected function requireRole(string $role): void
+    {
+        $this->requireLogin();
+
+        if (($_SESSION['user_role'] ?? '') !== $role) {
+            http_response_code(403);
+            exit('Forbidden');
+        }
+    }
+
+    protected function csrfToken(): string
+    {
+        if (empty($_SESSION['csrf_token'])) {
+            $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+        }
+
+        return $_SESSION['csrf_token'];
+    }
+
+    protected function isCsrfTokenValid(string $token): bool
+    {
+        return isset($_SESSION['csrf_token'])
+            && hash_equals($_SESSION['csrf_token'], $token);
+    }
+
     protected function render(string $template, array $variables = []): void
     {
         $templatePath = dirname(__DIR__, 2) . '/public/views/' . $template . '.html.php';
@@ -30,7 +62,14 @@ abstract class AppController
             throw new \RuntimeException('View not found: ' . $template);
         }
 
-        extract($variables, EXTR_SKIP);
+        $defaults = [
+            'csrfToken' => $this->csrfToken(),
+            'isLoggedIn' => !empty($_SESSION['user_id']),
+            'currentUserName' => (string) ($_SESSION['user_name'] ?? ''),
+            'currentUserRole' => (string) ($_SESSION['user_role'] ?? ''),
+        ];
+
+        extract(array_merge($defaults, $variables), EXTR_SKIP);
         require $templatePath;
     }
 }
