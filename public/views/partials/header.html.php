@@ -27,6 +27,8 @@
     </script>
     <link rel="stylesheet" href="/css/style.css">
     <script src="/js/theme.js" defer></script>
+    <script src="/js/validation.js" defer></script>
+    <script src="/js/pantry-ui.js" defer></script>
 </head>
 <body>
     <?php require __DIR__ . '/nav.html.php'; ?>

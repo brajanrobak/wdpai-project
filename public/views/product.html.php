@@ -72,7 +72,11 @@
                         <button type="submit" class="btn-secondary">Mark as discarded</button>
                     </form>
                 <?php endif; ?>
-                <form action="/pantry/<?= (int) $product->getId() ?>/delete" method="post">
+                <form
+                    action="/pantry/<?= (int) $product->getId() ?>/delete"
+                    method="post"
+                    data-confirm="Are you sure you want to permanently remove this product?"
+                >
                     <input
                         type="hidden"
                         name="csrfToken"

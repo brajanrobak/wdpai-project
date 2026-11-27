@@ -14,7 +14,7 @@
                 </div>
             <?php endif; ?>
 
-            <form action="/register" method="post" novalidate>
+            <form action="/register" method="post" data-validate="register" novalidate>
                 <input
                     type="hidden"
                     name="csrfToken"

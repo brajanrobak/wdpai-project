@@ -15,6 +15,27 @@
                     <p class="text-muted">Your pantry is empty. Add your first product to start tracking expiration dates.</p>
                 </article>
             <?php else: ?>
+                <div class="pantry-toolbar" aria-label="Filter pantry products">
+                    <div class="pantry-search-box">
+                        <label for="pantry-search" class="sr-only">Search products by name or category</label>
+                        <input
+                            type="search"
+                            id="pantry-search"
+                            placeholder="Search by product name or category..."
+                            autocomplete="off"
+                        >
+                    </div>
+                    <div class="filter-chips" role="group" aria-label="Filter by storage location">
+                        <button type="button" class="filter-chip is-active" data-location-filter="all" aria-pressed="true">All</button>
+                        <button type="button" class="filter-chip" data-location-filter="fridge" aria-pressed="false">Fridge</button>
+                        <button type="button" class="filter-chip" data-location-filter="freezer" aria-pressed="false">Freezer</button>
+                        <button type="button" class="filter-chip" data-location-filter="pantry" aria-pressed="false">Pantry</button>
+                    </div>
+                    <p id="pantry-visible-count" class="text-muted" aria-live="polite">
+                        Showing <?= count($products) ?> of <?= count($products) ?> items
+                    </p>
+                </div>
+
                 <div class="products-grid">
                     <?php foreach ($products as $product): ?>
                         <?php
@@ -36,7 +57,12 @@
                                 $badgeLabel = $daysLeft . ' days left';
                             }
                         ?>
-                        <article class="product-card">
+                        <article
+                            class="product-card"
+                            data-name="<?= htmlspecialchars($product->getName(), ENT_QUOTES, 'UTF-8') ?>"
+                            data-category="<?= htmlspecialchars($product->getCategory(), ENT_QUOTES, 'UTF-8') ?>"
+                            data-location="<?= htmlspecialchars($product->getLocation(), ENT_QUOTES, 'UTF-8') ?>"
+                        >
                             <div class="product-card-header">
                                 <h3>
                                     <a href="/pantry/<?= (int) $product->getId() ?>">
@@ -55,6 +81,10 @@
                         </article>
                     <?php endforeach; ?>
                 </div>
+
+                <article id="pantry-empty-filter" class="product-card" hidden>
+                    <p class="text-muted">No products match your current search or filter.</p>
+                </article>
             <?php endif; ?>
         </section>
     </main>

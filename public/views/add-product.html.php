@@ -13,7 +13,7 @@
                 </div>
             <?php endif; ?>
 
-            <form action="/pantry/add" method="post" enctype="multipart/form-data" novalidate>
+            <form action="/pantry/add" method="post" enctype="multipart/form-data" data-validate="product" novalidate>
                 <input
                     type="hidden"
                     name="csrfToken"

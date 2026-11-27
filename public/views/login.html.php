@@ -20,7 +20,7 @@
                 </div>
             <?php endif; ?>
 
-            <form action="/login" method="post" novalidate>
+            <form action="/login" method="post" data-validate="login" novalidate>
                 <input
                     type="hidden"
                     name="csrfToken"
